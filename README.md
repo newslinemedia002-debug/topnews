@@ -1,21 +1,54 @@
-# Marial-LouNews (MLN)
-![marial-lou-news site homepage](https://github.com/martin-m-kinoti/rss-website/blob/main/graphics/homepage.png)
+# Top News Kenya (TNK)
 
-Kenyan news portal: a static frontend served by an Express backend that stores
-articles in Supabase, with editor and administrator consoles and an automated wire feed (RSS ingest).
+![Top News Kenya homepage](https://github.com/martin-m-kinoti/rss-website/blob/main/graphics/homepage.png)
+
+Kenyan news portal built with the Next.js App Router. Articles live in Supabase;
+the site renders stories server-side, staff work in the Newsroom and Administrator
+consoles, and an automated wire feed (RSS ingest) pulls partner headlines.
+
+## Project structure
 
 ```
-backend/     Express API, session auth, RSS ingest worker (ESM)
-frontend/    index.html (site), admin.html (editor console), administrator/ (admin console)
-supabase/    schema.sql — idempotent DDL for all tables (safe to re-run)
+app/                 Next.js routes
+  layout.js          root layout, fonts and site metadata
+  page.js            homepage (server data + client feed)
+  article/[id]/[[...slug]]/page.js    server-rendered story page
+  wire/[id]/[[...slug]]/page.js       syndicated wire excerpt page
+  editor/page.js     /editor — gated newsroom
+  administrator/page.js  /administrator — gated console
+  api/               route handlers (auth, articles, admin, rss)
+  sitemap.js         /sitemap.xml
+  robots.js          /robots.txt
+  feed.xml/route.js  /feed.xml
+  news-sitemap.xml/route.js  /news-sitemap.xml
+components/          React UI (homepage, article tools, newsroom, admin console)
+lib/                 Supabase client, data queries, auth, RSS ingest, SEO helpers
+public/              static assets served from /
+scripts/             standalone RSS worker and admin bootstrap
+supabase/            schema.sql — idempotent DDL for all tables
+graphics/            README images
 ```
 
 ## Run locally
 
 ```bash
-cd backend
 npm install
-npm run dev
+cp .env.example .env.local   # then fill in Supabase + JWT values
+npm run dev                  # http://localhost:3000
+```
+
+The RSS worker is a separate process (Next.js does not keep a cron loop):
+
+```bash
+npm run rss:worker   # ingest every RSS_FETCH_CRON minutes, purge nightly
+npm run rss:once     # one manual refresh
+```
+
+Production:
+
+```bash
+npm run build
+npm start
 ```
 
 ## Roles
@@ -29,9 +62,36 @@ npm run dev
 Editors work at `/editor`, administrators at `/administrator`. Both sign in through the same
 form as readers; the server resolves the role and the consoles guard themselves.
 
+Create the first administrator:
+
+```bash
+npm run create-admin -- owner@topnewskenya.co.ke "YourStrongPass123" "Owner Name"
+```
+
+## Story pages & SEO
+
+Stories are read on their own URLs. Each page is rendered server-side with its
+title, description, canonical, Open Graph tags and `NewsArticle` structured data:
+
+| URL | What it is | Indexed |
+| --- | --- | --- |
+| `/article/:id/:slug` | TNK's own article | yes |
+| `/wire/:id/:slug` | Partner headline and excerpt, attributed and linking out | no (`noindex, follow`) |
+
+A wrong or missing slug answers a permanent redirect to the canonical URL. Crawler files:
+
+- `/sitemap.xml` — homepage, sections and every published article
+- `/news-sitemap.xml` — articles from the last 48 hours
+- `/feed.xml` — the site's own RSS feed
+- `/robots.txt` — keeps the consoles and `/api/` out of the index
+
+Only TNK's own articles are submitted; wire pages stay readable but out of the
+index, so the site is not treated as duplicate copy of the publishers it follows.
+The canonical host defaults to `https://topnewskenya.co.ke`; set `SITE_URL` to override.
+
 ## Configuration
 
-`backend/.env` (git-ignored; never commit real values):
+`.env.local` (git-ignored; never commit real values):
 
 | Variable | Purpose |
 | --- | --- |
@@ -39,9 +99,9 @@ form as readers; the server resolves the role and the consoles guard themselves.
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only key, bypasses RLS |
 | `SUPABASE_ANON_KEY` | Public key (reserved for per-user clients) |
 | `JWT_SECRET` | Signs the `mln_session` cookie |
-| `PORT` | Defaults to `3000` |
+| `SITE_URL` | Canonical host used in canonicals, sitemaps and the feed |
 | `RSS_FETCH_CRON` | Ingest schedule, default `*/20 * * * *` |
-| `RSS_RETENTION_DAYS` | Wire item retention, default `7` |
+| `RSS_RETENTION_DAYS` | Wire item retention, default `30` |
 
 ## Database
 
@@ -50,10 +110,9 @@ Run `supabase/schema.sql` in the Supabase SQL Editor. It creates `articles`, `ad
 `articles.created_by`, `articles.published`). Wire headlines are deduped per feed on
 `(source_id, guid)`.
 
-
 ## Wire feed
 
-`backend/rss-ingest.js` polls every active `rss_sources` row on a schedule (and on demand from
+`lib/ingest.js` polls every active `rss_sources` row on a schedule (and on demand from
 the Administrator Console) and stores short excerpts. The homepage renders them under
 **From the Wire**; clicking a headline opens it on the site with the feed image, title, author,
 date and excerpt, then the attribution line links readers to the publishing site. Add only feeds
