@@ -47,6 +47,10 @@ export async function PUT(request, { params }) {
   return NextResponse.json({ ...source, category: normalizeCategory(source.category) });
 }
 
+// Removing a feed only stops it being polled. The headlines it already brought
+// in stay in the database and keep their URLs working: crawlers and readers may
+// still arrive on a wire page long after the publisher dropped the story from
+// its feed, and a 404 there costs the site search visibility.
 export async function DELETE(request, { params }) {
   const auth = await requireAdministrator(request);
   if (auth.errorResponse) return auth.errorResponse;
@@ -57,9 +61,19 @@ export async function DELETE(request, { params }) {
   const supabase = getSupabaseAdmin();
   if (!supabase) return NextResponse.json({ error: "Database is not configured" }, { status: 500 });
 
-  const { data, error } = await supabase.from("top_nk_rss_sources").delete().eq("id", id).select("id");
+  const { data, error } = await supabase
+    .from("top_nk_rss_sources")
+    .update({ active: false })
+    .eq("id", id)
+    .select("id");
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!data?.length) return NextResponse.json({ error: "Feed not found" }, { status: 404 });
-  return NextResponse.json({ ok: true, id });
+
+  const { count } = await supabase
+    .from("top_nk_rss_articles")
+    .select("id", { count: "exact", head: true })
+    .eq("source_id", id);
+
+  return NextResponse.json({ ok: true, id, active: false, retained: count ?? 0 });
 }

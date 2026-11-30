@@ -352,13 +352,17 @@ export default function AdminConsole() {
   const deleteFeed = async (id) => {
     const feed = feeds.find((item) => item.id === id);
     const confirmed = window.confirm(
-      `Remove "${feed ? feed.name : `Feed #${id}`}"?\n\n` +
-        `This also deletes its ${feed ? feed.article_count : 0} stored headline(s). Headlines already written up as TNK articles are not affected.`
+      `Stop using "${feed ? feed.name : `Feed #${id}`}"?\n\n` +
+        `The feed stops being fetched and leaves the wire. Its ${feed ? feed.article_count : 0} stored headline(s) stay online so links that are already shared or indexed keep working.`
     );
     if (!confirmed) return;
 
     try {
       await api(`/api/admin/rss/sources/${id}`, { method: "DELETE" });
+      setFeedMsg({
+        text: `Feed paused. Its ${feed ? feed.article_count : 0} stored headline(s) remain online.`,
+        isError: false
+      });
       await loadFeeds();
     } catch (err) {
       setFeedMsg({ text: err.message, isError: true });

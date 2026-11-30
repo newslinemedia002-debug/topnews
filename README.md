@@ -40,7 +40,7 @@ npm run dev                  # http://localhost:3000
 The RSS worker is a separate process (Next.js does not keep a cron loop):
 
 ```bash
-npm run rss:worker   # ingest every RSS_FETCH_CRON minutes, purge nightly
+npm run rss:worker   # ingest every RSS_FETCH_CRON minutes (nothing is ever purged)
 npm run rss:once     # one manual refresh
 ```
 
@@ -104,7 +104,6 @@ host — both are treated as the same site — or at a different host entirely.
 | `JWT_SECRET` | Signs the `mln_session` cookie |
 | `SITE_URL` | Canonical host used in canonicals, sitemaps and the feed |
 | `RSS_FETCH_CRON` | Ingest schedule, default `*/20 * * * *` |
-| `RSS_RETENTION_DAYS` | Wire item retention, default `30` |
 
 ## Database
 
@@ -120,3 +119,9 @@ the Administrator Console) and stores short excerpts. The homepage renders them 
 **From the Wire**; clicking a headline opens it on the site with the feed image, title, author,
 date and excerpt, then the attribution line links readers to the publishing site. Add only feeds
 whose publisher you are licensed to carry.
+
+Stored headlines are permanent. Nothing deletes them when they leave the publisher's feed or
+grow old, and removing a feed only pauses it: its headlines stay in the database and their
+`/wire/:id/:slug` pages keep answering, so a URL that a search engine has already crawled never
+turns into a 404. The trade-off is that the wire table only grows — budget for that in Supabase,
+and prune deliberately (with redirects or 410s) if you ever must.

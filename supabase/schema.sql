@@ -105,7 +105,7 @@ create table if not exists top_nk_rss_sources (
 
 create table if not exists top_nk_rss_articles (
   id            bigint generated always as identity primary key,
-  source_id     bigint not null references top_nk_rss_sources(id) on delete cascade,
+  source_id     bigint references top_nk_rss_sources(id) on delete set null,
   guid          text not null,                  -- feed GUID, or the link if missing
   title         text not null,
   summary       text,                           -- short excerpt only
@@ -119,6 +119,16 @@ create table if not exists top_nk_rss_articles (
 
 create index if not exists top_nk_rss_articles_published_idx on top_nk_rss_articles (published_at desc);
 create index if not exists top_nk_rss_articles_source_idx on top_nk_rss_articles (source_id);
+
+-- Upgrades a database created before wire headlines were retained forever.
+-- A stored headline must outlive its feed: the row keeps the story, and the
+-- public /wire page keeps answering, even if the source is removed later.
+alter table public.top_nk_rss_articles alter column source_id drop not null;
+alter table public.top_nk_rss_articles
+  drop constraint if exists top_nk_rss_articles_source_id_fkey;
+alter table public.top_nk_rss_articles
+  add constraint top_nk_rss_articles_source_id_fkey
+  foreign key (source_id) references public.top_nk_rss_sources(id) on delete set null;
 
 -- Row Level Security: public can read articles, only the server (service role) can write
 alter table top_nk_rss_sources  enable row level security;
