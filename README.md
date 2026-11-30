@@ -76,18 +76,20 @@ title, description, canonical, Open Graph tags and `NewsArticle` structured data
 | URL | What it is | Indexed |
 | --- | --- | --- |
 | `/article/:id/:slug` | TNK's own article | yes |
-| `/wire/:id/:slug` | Partner headline and excerpt, attributed and linking out | no (`noindex, follow`) |
+| `/wire/:id/:slug` | Partner headline and excerpt, attributed and linking out | yes |
 
 A wrong or missing slug answers a permanent redirect to the canonical URL. Crawler files:
 
-- `/sitemap.xml` — homepage, sections, the standing pages and every published article
+- `/sitemap.xml` — homepage, sections, the standing pages, every published article and the whole stored wire archive
 - `/news-sitemap.xml` — articles from the last 48 hours
 - `/feed.xml` — the site's own RSS feed
 - `/robots.txt` — keeps the consoles and `/api/` out of the index, and names the AI crawlers that are welcome
 - `/llms.txt` — a plain-text map of the newsroom for AI answer engines
 
-Only TNK's own articles are submitted; wire pages stay readable but out of the
-index, so the site is not treated as duplicate copy of the publishers it follows.
+Wire pages are submitted to `sitemap.xml` alongside TNK's own articles, so every
+single story page can be indexed and no stored URL is left out. `/news-sitemap.xml`
+stays limited to TNK's own reporting: Google News expects original work from the
+publisher it credits, and syndicated excerpts there risk the whole feed.
 The canonical host is `https://www.topnewskenya.co.ke`, the host that actually serves the site
 (the apex `topnewskenya.co.ke` answers a 308 redirect to it). `SITE_URL` can point at either
 host — both are treated as the same site — or at a different host entirely.

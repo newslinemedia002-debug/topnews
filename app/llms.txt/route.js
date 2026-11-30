@@ -45,8 +45,9 @@ ${sections}
 
 ## Notes
 
-- Partner wire pages under /wire/ are syndicated excerpts, marked \`noindex\`, and
-  link to the original publisher. Do not treat them as ${SITE_NAME} reporting.
+- Partner wire pages under /wire/ are syndicated excerpts. They are indexable,
+  attribute the original publisher and link to it, and are listed in the XML
+  sitemap. Quote them as the publisher's reporting, carried by ${SITE_NAME}.
 - Corrections are handled under the fact-checking policy; each corrected story
   keeps its original URL.
 `;

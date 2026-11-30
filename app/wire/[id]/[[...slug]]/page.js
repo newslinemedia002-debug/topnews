@@ -60,9 +60,10 @@ export async function generateMetadata({ params }) {
     title: `${stripTags(item.title)} | Wire`,
     description,
     alternates: { canonical },
-    // Syndicated copy: readable, but it is the publisher's story and must not
-    // compete with their original in the index.
-    robots: { index: false, follow: true },
+    // Wire pages are indexable so the whole archive can rank and no stored URL
+    // is left out of the index. Attribution and isBasedOn keep it honest about
+    // where the story came from.
+    robots: { index: true, follow: true },
     openGraph: {
       type: "article",
       title: stripTags(item.title),
@@ -96,6 +97,7 @@ export default async function WirePage({ params }) {
   const description = describe(item);
   const publisher = stripTags(item.source_name) || "Partner feed";
   const published = isoDate(item.published_at);
+  const image = absoluteImage(item.image_url);
   const sourceLink = /^https?:\/\//i.test(item.url || "")
     ? item.url
     : /^https?:\/\//i.test(item.site_url || "")
@@ -109,13 +111,21 @@ export default async function WirePage({ params }) {
 
   const structuredData = {
     "@context": "https://schema.org",
-    "@type": "Article",
+    "@type": "NewsArticle",
     headline: truncate(stripTags(item.title), 110),
     description,
+    image: [image],
     datePublished: published,
+    articleSection: item.category || "News",
+    inLanguage: "en-KE",
     author: [{ "@type": "Organization", name: publisher }],
-    publisher: { "@type": "Organization", name: publisher },
+    publisher: {
+      "@type": "NewsMediaOrganization",
+      name: SITE_NAME,
+      logo: { "@type": "ImageObject", url: absoluteUrl("/brand/logo-full.png") }
+    },
     isBasedOn: sourceLink || undefined,
+    mainEntityOfPage: { "@type": "WebPage", "@id": canonical },
     url: canonical
   };
 
