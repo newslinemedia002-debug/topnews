@@ -86,10 +86,13 @@ A wrong or missing slug answers a permanent redirect to the canonical URL. Crawl
 - `/robots.txt` — keeps the consoles and `/api/` out of the index, and names the AI crawlers that are welcome
 - `/llms.txt` — a plain-text map of the newsroom for AI answer engines
 
-Wire pages are submitted to `sitemap.xml` alongside TNK's own articles, so every
-single story page can be indexed and no stored URL is left out. `/news-sitemap.xml`
-stays limited to TNK's own reporting: Google News expects original work from the
-publisher it credits, and syndicated excerpts there risk the whole feed.
+On-beat wire pages (stories about Kenya or East Africa, or carried by a regional
+publisher) are indexable and submitted to `sitemap.xml` with TNK's own articles.
+Off-beat foreign reprints stay live, permanent and crawlable but `noindex`: an
+index swollen with BBC and Al Jazeera copies is what gets a young news site
+classified as a syndication farm and dropped. `/news-sitemap.xml` stays limited
+to TNK's own reporting, because Google News expects original work from the
+publisher it credits.
 The canonical host is `https://www.topnewskenya.co.ke`, the host that actually serves the site
 (the apex `topnewskenya.co.ke` answers a 308 redirect to it). `SITE_URL` can point at either
 host — both are treated as the same site — or at a different host entirely.
@@ -106,6 +109,8 @@ host — both are treated as the same site — or at a different host entirely.
 | `JWT_SECRET` | Signs the `mln_session` cookie |
 | `SITE_URL` | Canonical host used in canonicals, sitemaps and the feed |
 | `RSS_FETCH_CRON` | Ingest schedule, default `*/20 * * * *` |
+| `RSS_MAX_ITEMS_PER_SOURCE` | Newest items stored per feed per poll, default `25` |
+| `RSS_MAX_ITEM_AGE_DAYS` | How far back a poll may reach, default `14` |
 
 ## Database
 

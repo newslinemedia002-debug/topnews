@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import ReaderFooter from "@/components/ReaderFooter";
 import ReaderTopBar from "@/components/ReaderTopBar";
 import { getWireItem } from "@/lib/data";
+import { isWireIndexable } from "@/lib/wire";
 import { escapeHtml, formatDate, slugify, stripTags, truncate } from "@/lib/shared";
 import {
   SITE_NAME,
@@ -60,10 +61,12 @@ export async function generateMetadata({ params }) {
     title: `${stripTags(item.title)} | Wire`,
     description,
     alternates: { canonical },
-    // Wire pages are indexable so the whole archive can rank and no stored URL
-    // is left out of the index. Attribution and isBasedOn keep it honest about
-    // where the story came from.
-    robots: { index: true, follow: true },
+    // The story stays readable and its URL stays permanent either way; only
+    // on-beat (Kenya/East Africa) wire copy is put in front of Google. A site
+    // that indexes every foreign reprint it can find gets classified as a
+    // syndication farm and loses its whole index, so off-beat items stay
+    // crawlable-but-unindexed.
+    robots: { index: isWireIndexable(item), follow: true },
     openGraph: {
       type: "article",
       title: stripTags(item.title),
