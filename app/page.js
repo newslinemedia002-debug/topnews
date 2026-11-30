@@ -54,7 +54,24 @@ export default async function HomeRoute() {
         url: absoluteUrl("/"),
         description:
           "Kenyan digital newsroom covering politics, business, world affairs, sport and entertainment.",
-        areaServed: { "@type": "Country", name: "Kenya" }
+        areaServed: { "@type": "Country", name: "Kenya" },
+        address: {
+          "@type": "PostalAddress",
+          addressLocality: "Nairobi",
+          addressCountry: "KE"
+        },
+        logo: {
+          "@type": "ImageObject",
+          url: absoluteUrl("/brand/logo-full.png"),
+          caption: SITE_NAME
+        },
+        // The policies that show the site has a real editorial process: the
+        // signals E-E-A-T is judged on for a news publisher.
+        publishingPrinciples: absoluteUrl("/editorial-code"),
+        ethicsPolicy: absoluteUrl("/editorial-code"),
+        correctionsPolicy: absoluteUrl("/fact-checking"),
+        actionableFeedbackPolicy: absoluteUrl("/about"),
+        inLanguage: "en-KE"
       },
       {
         "@type": "WebSite",

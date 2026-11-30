@@ -1,4 +1,5 @@
 import { getPublishedArticles } from "@/lib/data";
+import { SITE_PAGES } from "@/lib/site-pages";
 import { SITE_CATEGORIES, absoluteUrl, articlePath, categoryPath } from "@/lib/site";
 
 export const revalidate = 300;
@@ -9,6 +10,18 @@ export default async function sitemap() {
     changeFrequency: "hourly",
     priority: 0.6
   }));
+
+  // Standing pages (about, editorial code, policies) are what establish
+  // authority, so they belong in the sitemap alongside the sections.
+  const pages = Object.values(SITE_PAGES).map((page) => {
+    const updated = page.updated ? new Date(page.updated) : null;
+    return {
+      url: absoluteUrl(page.path),
+      lastModified: updated && !Number.isNaN(updated.getTime()) ? updated : undefined,
+      changeFrequency: "monthly",
+      priority: 0.5
+    };
+  });
 
   const { data: articles } = await getPublishedArticles();
 
@@ -22,6 +35,7 @@ export default async function sitemap() {
   return [
     { url: absoluteUrl("/"), changeFrequency: "hourly", priority: 1.0 },
     ...sections,
+    ...pages,
     ...stories
   ];
 }

@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import HomePage from "@/components/HomePage";
 import { getPublishedArticles, getWirePage } from "@/lib/data";
 import { SITE_CATEGORIES, WIRE_PAGE_SIZE, categoryPath } from "@/lib/shared";
-import { SITE_NAME, absoluteUrl, jsonLd } from "@/lib/site";
+import { DEFAULT_IMAGE, SITE_NAME, absoluteUrl, jsonLd } from "@/lib/site";
 
 // Section feeds are cached for a minute; new wire stories arrive well within
 // that window and the client appends further pages on scroll.
@@ -29,9 +29,16 @@ export async function generateMetadata({ params }) {
       type: "website",
       title: `${title} | ${SITE_NAME}`,
       description,
-      url: categoryPath(category)
+      url: absoluteUrl(categoryPath(category)),
+      siteName: SITE_NAME,
+      images: [{ url: DEFAULT_IMAGE, alt: `${category} news from ${SITE_NAME}` }]
     },
-    twitter: { card: "summary_large_image", title, description }
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [DEFAULT_IMAGE]
+    }
   };
 }
 

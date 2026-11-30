@@ -80,14 +80,17 @@ title, description, canonical, Open Graph tags and `NewsArticle` structured data
 
 A wrong or missing slug answers a permanent redirect to the canonical URL. Crawler files:
 
-- `/sitemap.xml` — homepage, sections and every published article
+- `/sitemap.xml` — homepage, sections, the standing pages and every published article
 - `/news-sitemap.xml` — articles from the last 48 hours
 - `/feed.xml` — the site's own RSS feed
-- `/robots.txt` — keeps the consoles and `/api/` out of the index
+- `/robots.txt` — keeps the consoles and `/api/` out of the index, and names the AI crawlers that are welcome
+- `/llms.txt` — a plain-text map of the newsroom for AI answer engines
 
 Only TNK's own articles are submitted; wire pages stay readable but out of the
 index, so the site is not treated as duplicate copy of the publishers it follows.
-The canonical host defaults to `https://topnewskenya.co.ke`; set `SITE_URL` to override.
+The canonical host is `https://www.topnewskenya.co.ke`, the host that actually serves the site
+(the apex `topnewskenya.co.ke` answers a 308 redirect to it). `SITE_URL` can point at either
+host — both are treated as the same site — or at a different host entirely.
 
 ## Configuration
 
