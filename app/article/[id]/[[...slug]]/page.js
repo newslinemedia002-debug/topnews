@@ -2,8 +2,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import ArticleTools from "@/components/ArticleTools";
 import ReaderFooter from "@/components/ReaderFooter";
 import ReaderTopBar from "@/components/ReaderTopBar";
-import { getArticleById, getRelatedArticles } from "@/lib/data";
+import { getArticleById, getPublishedArticles, getRelatedArticles } from "@/lib/data";
 import {
+  articlePath,
   categoryPath,
   escapeHtml,
   formatDate,
@@ -18,7 +19,6 @@ import {
   SITE_NAME,
   absoluteImage,
   absoluteUrl,
-  articlePath,
   describe,
   isoDate,
   jsonLd
@@ -71,61 +71,125 @@ export async function generateMetadata({ params }) {
   };
 }
 
-function ArticleBody({ article }) {
+// "Read also" blocks break up a long column the way the reference story page
+// does: a ruled one-line pointer to another story, dropped after the second
+// paragraph and again deeper in the copy.
+function readAlsoHtml(item) {
+  return `<div class="read-also"><span class="read-also-label">Read also</span> <a href="${escapeHtml(
+    articlePath(item.id, item.title)
+  )}">${escapeHtml(stripTags(item.title))}</a></div>`;
+}
+
+function withInlineReadAlso(html, picks) {
+  if (!picks.length) return html;
+  let seen = 0;
+  return html.replace(/<\/p>/gi, (tag) => {
+    seen += 1;
+    if (seen === 2 && picks[0]) return `${tag}${readAlsoHtml(picks[0])}`;
+    if (seen === 6 && picks[1]) return `${tag}${readAlsoHtml(picks[1])}`;
+    return tag;
+  });
+}
+
+function ReadAlso({ item }) {
+  return (
+    <div className="read-also">
+      <span className="read-also-label">Read also</span>{" "}
+      <a href={articlePath(item.id, item.title)}>{stripTags(item.title)}</a>
+    </div>
+  );
+}
+
+function ArticleBody({ article, related = [] }) {
   const html = String(article.content || "").trim();
+  const picks = related.slice(0, 2);
   if (!html) {
     return article.summary ? <p>{stripTags(article.summary)}</p> : null;
   }
   if (/<[a-z][\s\S]*>/i.test(html)) {
-    return <div dangerouslySetInnerHTML={{ __html: html }} />;
+    return <div dangerouslySetInnerHTML={{ __html: withInlineReadAlso(html, picks) }} />;
   }
-  return html
-    .split(/\n{2,}/)
-    .map((part, index) => (
+  const nodes = [];
+  html.split(/\n{2,}/).forEach((part, index) => {
+    nodes.push(
       <p
-        key={index}
+        key={`p-${index}`}
         dangerouslySetInnerHTML={{ __html: escapeHtml(part).replace(/\n/g, "<br>") }}
       />
-    ));
+    );
+    if (index === 1 && picks[0]) nodes.push(<ReadAlso key="read-also-0" item={picks[0]} />);
+    if (index === 5 && picks[1]) nodes.push(<ReadAlso key="read-also-1" item={picks[1]} />);
+  });
+  return nodes;
 }
 
-function RelatedList({ articles }) {
-  if (!articles.length) return null;
-
+// The right-hand rail: a flat ruled list, no cards, no shadows, so the wide
+// desktop layout reads like a printed page rather than a stack of panels.
+function StoryRail({ articles, category }) {
   return (
-    <section aria-labelledby="related-heading" className="mt-8">
-      <h2
-        id="related-heading"
-        className="text-lg font-bold text-slate-900 border-b-2 border-slate-900 pb-2 mb-4"
-      >
-        More stories
-      </h2>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {articles.map((item) => (
-          <a
-            key={item.id}
-            href={articlePath(item.id, item.title)}
-            className="flex gap-3 bg-white border border-gray-200 rounded-xl p-3 hover:border-red-200 hover:shadow-sm transition group"
+    <aside className="min-w-0 space-y-6 lg:sticky lg:top-4 lg:self-start">
+      {articles.length ? (
+        <section aria-labelledby="rail-related-heading">
+          <h2
+            id="rail-related-heading"
+            className="border-t-2 border-slate-900 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-900"
           >
-            <img
-              src={item.image_url || DEFAULT_IMAGE}
-              alt=""
-              loading="lazy"
-              className="w-24 h-20 object-cover rounded-lg shrink-0"
-            />
-            <div className="min-w-0">
-              <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-600">
-                {item.category || "News"}
-              </span>
-              <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2 group-hover:text-red-600 transition">
-                {item.title}
-              </h3>
-              <span className="text-[10px] text-gray-400">{formatDate(item.created_at)}</span>
-            </div>
-          </a>
-        ))}
-      </div>
-    </section>
+            Related news
+          </h2>
+          <ul className="divide-y divide-gray-100">
+            {articles.map((item) => (
+              <li key={item.id}>
+                <a href={articlePath(item.id, item.title)} className="group flex gap-3 py-2.5">
+                  <img
+                    src={item.image_url || DEFAULT_IMAGE}
+                    alt=""
+                    loading="lazy"
+                    className="h-16 w-20 shrink-0 bg-slate-100 object-cover"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-red-600">
+                      {item.category || category}
+                    </span>
+                    <h3 className="line-clamp-2 text-[13px] font-bold leading-[1.25] text-slate-900 transition group-hover:text-red-600">
+                      {item.title}
+                    </h3>
+                    <span className="text-[10px] text-gray-400">
+                      {formatDate(item.created_at)}
+                    </span>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section>
+        <h2 className="border-t-2 border-slate-900 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-900">
+          Sections
+        </h2>
+        <ul className="mt-1 divide-y divide-gray-100">
+          <li>
+            <a
+              href="/"
+              className="flex items-center justify-between py-2 text-[12px] font-semibold text-slate-800 transition hover:text-red-600"
+            >
+              Front page
+              <i className="fas fa-arrow-right text-[10px] text-gray-400"></i>
+            </a>
+          </li>
+          <li>
+            <a
+              href={categoryPath(category)}
+              className="flex items-center justify-between py-2 text-[12px] font-semibold text-slate-800 transition hover:text-red-600"
+            >
+              All {category} news
+              <i className="fas fa-arrow-right text-[10px] text-gray-400"></i>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </aside>
   );
 }
 
@@ -145,7 +209,19 @@ export default async function ArticlePage({ params }) {
     permanentRedirect(articlePath(article.id, article.title));
   }
 
-  const { data: related } = await getRelatedArticles(article);
+  // Same-section stories first; when the section is thin, top the rail up with
+  // the latest newsroom copy so the sidebar is never half empty.
+  const { data: related } = await getRelatedArticles(article, 6);
+  let railStories = related || [];
+  if (railStories.length < 4) {
+    const { data: latest } = await getPublishedArticles();
+    const seen = new Set(railStories.map((item) => item.id));
+    railStories = railStories.concat(
+      (latest || [])
+        .filter((item) => item.id !== article.id && !seen.has(item.id))
+        .slice(0, 6 - railStories.length)
+    );
+  }
   const canonical = absoluteUrl(articlePath(article.id, article.title));
   const image = absoluteImage(article.image_url);
   const published = isoDate(article.created_at);
@@ -197,79 +273,89 @@ export default async function ArticlePage({ params }) {
       />
       <ReaderTopBar />
 
-      <main className="max-w-5xl mx-auto px-4 py-6 md:py-8 w-full flex-1">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-3 lg:px-5 lg:pt-4">
         <nav
           aria-label="Breadcrumb"
-          className="text-xs text-gray-500 mb-4 flex items-center gap-1.5 flex-wrap"
+          className="flex flex-wrap items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-gray-500"
         >
-          <a href="/" className="hover:text-red-600 transition">
+          <a href="/" className="transition hover:text-red-600">
             Home
           </a>
           <span className="text-gray-300">/</span>
-          <a
-            href={categoryPath(category)}
-            className="hover:text-red-600 transition"
-          >
+          <a href={categoryPath(category)} className="transition hover:text-red-600">
             {category}
           </a>
           <span className="text-gray-300">/</span>
-          <span className="text-gray-400 truncate max-w-[60vw]">{stripTags(article.title)}</span>
+          <span className="max-w-[70vw] truncate text-gray-400">{stripTags(article.title)}</span>
         </nav>
 
-        <article className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          <div className="p-5 md:p-9">
-            <span className="bg-red-600 text-white text-[11px] font-extrabold px-2.5 py-1 uppercase rounded tracking-wider">
-              {category}
-            </span>
-            <h1 className="text-2xl md:text-4xl font-extrabold text-slate-900 leading-tight mt-3">
+        <div className="mt-3 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 xl:gap-14">
+          <article className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-[9.5px] font-bold uppercase tracking-[0.14em]">
+              <a
+                href={categoryPath(category)}
+                className="bg-red-600 px-2 py-[3px] text-white transition hover:bg-red-700"
+              >
+                {category}
+              </a>
+              <span className="h-px w-4 bg-gray-300"></span>
+              <span className="text-slate-500">{formatDate(article.created_at)}</span>
+            </div>
+
+            <h1 className="mt-2.5 text-[clamp(27px,3.4vw,42px)] font-black leading-[1.05] tracking-[-0.02em] text-slate-900">
               {stripTags(article.title)}
             </h1>
+
             {article.summary ? (
-              <p className="text-slate-600 text-sm md:text-lg mt-3 leading-relaxed">
+              <p className="mt-2.5 max-w-[66ch] text-[15px] leading-[1.5] text-slate-600 md:text-[17px]">
                 {stripTags(article.summary)}
               </p>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-4 pb-4 border-b border-gray-100 text-xs text-gray-500">
-              <span className="font-semibold text-slate-700">
-                <i className="far fa-user mr-1"></i> {author}
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-gray-200 py-2.5 text-[11px] text-gray-500">
+              <span className="font-bold uppercase tracking-[0.06em] text-slate-800">
+                By {author}
               </span>
-              <span className="text-gray-300">•</span>
+              <span className="h-3 w-px bg-gray-300"></span>
               <time dateTime={published || ""}>{formatDate(article.created_at)}</time>
-              <span className="text-gray-300">•</span>
+              <span className="h-3 w-px bg-gray-300"></span>
               <span>
-                <i className="far fa-clock mr-1"></i> {readMinutes(article.content)}
+                <i className="far fa-clock mr-1"></i>
+                {readMinutes(article.content)}
               </span>
               <ArticleTools articleId={article.id} />
             </div>
 
-            <figure className="mt-5">
+            <figure className="m-0">
               <img
                 src={article.image_url || DEFAULT_IMAGE}
                 alt={stripTags(article.title)}
-                className="w-full h-56 md:h-96 object-cover rounded-xl bg-slate-100"
+                className="aspect-[16/9] w-full bg-slate-100 object-cover"
               />
             </figure>
 
-            <div className="article-body mt-6">
-              <ArticleBody article={article} />
+            <div className="article-body mt-5">
+              <ArticleBody article={article} related={railStories} />
             </div>
 
-            <div className="mt-8 pt-6 border-t border-gray-100 flex flex-wrap items-center justify-between gap-3">
-              <a href="/" className="text-xs font-bold text-slate-700 hover:text-red-600 transition">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-3">
+              <a
+                href="/"
+                className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700 transition hover:text-red-600"
+              >
                 <i className="fas fa-arrow-left mr-1"></i> Back to headlines
               </a>
               <a
                 href={categoryPath(category)}
-                className="text-xs font-bold text-red-600 hover:text-red-700 transition"
+                className="text-[11px] font-bold uppercase tracking-[0.08em] text-red-600 transition hover:text-red-800"
               >
                 More in {category} <i className="fas fa-arrow-right ml-1"></i>
               </a>
             </div>
-          </div>
-        </article>
+          </article>
 
-        <RelatedList articles={related || []} />
+          <StoryRail articles={railStories} category={category} />
+        </div>
       </main>
 
       <ReaderFooter />

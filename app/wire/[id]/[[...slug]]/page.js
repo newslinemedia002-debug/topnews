@@ -1,10 +1,11 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import ReaderFooter from "@/components/ReaderFooter";
 import ReaderTopBar from "@/components/ReaderTopBar";
-import { getWireItem } from "@/lib/data";
+import { getWireItem, getWirePage } from "@/lib/data";
 import { isWireIndexable } from "@/lib/wire";
-import { escapeHtml, formatDate, slugify, stripTags, truncate } from "@/lib/shared";
+import { categoryPath, escapeHtml, formatDate, slugify, stripTags, truncate } from "@/lib/shared";
 import {
+  DEFAULT_IMAGE,
   SITE_NAME,
   absoluteImage,
   absoluteUrl,
@@ -85,6 +86,74 @@ export async function generateMetadata({ params }) {
   };
 }
 
+function WireRail({ items }) {
+  return (
+    <aside className="min-w-0 space-y-6 lg:sticky lg:top-4 lg:self-start">
+      {items.length ? (
+        <section aria-labelledby="rail-wire-heading">
+          <h2
+            id="rail-wire-heading"
+            className="border-t-2 border-slate-900 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-900"
+          >
+            Related news
+          </h2>
+          <ul className="divide-y divide-gray-100">
+            {items.map((item) => (
+              <li key={item.id}>
+                <a href={wirePath(item.id, item.title)} className="group flex gap-3 py-2.5">
+                  <img
+                    src={item.image_url || DEFAULT_IMAGE}
+                    alt=""
+                    loading="lazy"
+                    className="h-16 w-20 shrink-0 bg-slate-100 object-cover"
+                  />
+                  <div className="min-w-0">
+                    <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-red-600">
+                      {item.source_name}
+                    </span>
+                    <h3 className="line-clamp-2 text-[13px] font-bold leading-[1.25] text-slate-900 transition group-hover:text-red-600">
+                      {item.title}
+                    </h3>
+                    <span className="text-[10px] text-gray-400">
+                      {formatDate(item.published_at)}
+                    </span>
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section>
+        <h2 className="border-t-2 border-slate-900 pt-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-900">
+          Sections
+        </h2>
+        <ul className="mt-1 divide-y divide-gray-100">
+          <li>
+            <a
+              href="/"
+              className="flex items-center justify-between py-2 text-[12px] font-semibold text-slate-800 transition hover:text-red-600"
+            >
+              Front page
+              <i className="fas fa-arrow-right text-[10px] text-gray-400"></i>
+            </a>
+          </li>
+          <li>
+            <a
+              href={categoryPath("News")}
+              className="flex items-center justify-between py-2 text-[12px] font-semibold text-slate-800 transition hover:text-red-600"
+            >
+              All news
+              <i className="fas fa-arrow-right text-[10px] text-gray-400"></i>
+            </a>
+          </li>
+        </ul>
+      </section>
+    </aside>
+  );
+}
+
 export default async function WirePage({ params }) {
   const { id, slug } = await params;
   const { row, error } = await loadWire(id);
@@ -106,6 +175,9 @@ export default async function WirePage({ params }) {
     : /^https?:\/\//i.test(item.site_url || "")
       ? item.site_url
       : null;
+
+  const { articles: wireFeed } = await getWirePage({ limit: 8 });
+  const railItems = (wireFeed || []).filter((entry) => entry.id !== item.id).slice(0, 6);
 
   const paragraphs = String(item.summary || "")
     .split(/\n{2,}/)
@@ -140,60 +212,64 @@ export default async function WirePage({ params }) {
       />
       <ReaderTopBar />
 
-      <main className="max-w-4xl mx-auto px-4 py-6 md:py-8 w-full flex-1">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-3 lg:px-5 lg:pt-4">
         <nav
           aria-label="Breadcrumb"
-          className="text-xs text-gray-500 mb-4 flex items-center gap-1.5 flex-wrap"
+          className="flex flex-wrap items-center gap-1.5 text-[9.5px] font-semibold uppercase tracking-[0.14em] text-gray-500"
         >
-          <a href="/" className="hover:text-red-600 transition">
+          <a href="/" className="transition hover:text-red-600">
             Home
           </a>
           <span className="text-gray-300">/</span>
           <span className="text-gray-400">From the Wire</span>
           <span className="text-gray-300">/</span>
-          <span className="text-gray-400 truncate max-w-[60vw]">{stripTags(item.title)}</span>
+          <span className="max-w-[70vw] truncate text-gray-400">{stripTags(item.title)}</span>
         </nav>
 
-        <article className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
-          {item.image_url ? (
-            <img
-              src={item.image_url}
-              alt={stripTags(item.title)}
-              className="w-full h-56 md:h-80 object-cover bg-slate-100"
-            />
-          ) : (
-            <div className="h-28 md:h-40 bg-brand-navy flex items-center justify-center text-slate-500">
-              <i className="fas fa-satellite-dish text-4xl"></i>
-            </div>
-          )}
-
-          <div className="p-5 md:p-8">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="bg-slate-900 text-white text-[11px] font-extrabold px-2.5 py-1 uppercase rounded tracking-wider">
+        <div className="mt-3 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 xl:gap-14">
+          <article className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-[9.5px] font-bold uppercase tracking-[0.14em]">
+              <span className="bg-slate-900 px-2 py-[3px] text-white">
                 <i className="fas fa-broadcast-tower mr-1"></i> Wire
               </span>
-              <span className="bg-red-600 text-white text-[11px] font-extrabold px-2.5 py-1 uppercase rounded tracking-wider">
+              <a
+                href={categoryPath(item.category || "News")}
+                className="bg-red-600 px-2 py-[3px] text-white transition hover:bg-red-700"
+              >
                 {item.category || "News"}
-              </span>
-              <span className="text-[11px] font-semibold text-slate-600">{publisher}</span>
+              </a>
+              <span className="h-px w-4 bg-gray-300"></span>
+              <span className="text-slate-500">{publisher}</span>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 leading-tight mt-3">
+            <h1 className="mt-2.5 text-[clamp(27px,3.4vw,42px)] font-black leading-[1.05] tracking-[-0.02em] text-slate-900">
               {stripTags(item.title)}
             </h1>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 border-b border-gray-100 pb-4 mt-3">
-              <span className="font-semibold text-slate-700">
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-gray-200 py-2.5 text-[11px] text-gray-500">
+              <span className="font-bold uppercase tracking-[0.06em] text-slate-800">
                 {item.author ? `By ${stripTags(item.author)}` : "Wire desk"}
               </span>
-              <span className="text-gray-300">•</span>
+              <span className="h-3 w-px bg-gray-300"></span>
               <time dateTime={published || ""}>{formatDate(item.published_at)}</time>
             </div>
 
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-red-600 mt-5 mb-2">
+            {item.image_url ? (
+              <img
+                src={item.image_url}
+                alt={stripTags(item.title)}
+                className="aspect-[16/9] w-full bg-slate-100 object-cover"
+              />
+            ) : (
+              <div className="flex aspect-[16/9] w-full items-center justify-center bg-brand-navy text-slate-500">
+                <i className="fas fa-satellite-dish text-4xl"></i>
+              </div>
+            )}
+
+            <p className="mt-5 text-[9.5px] font-bold uppercase tracking-[0.18em] text-red-600">
               Feed excerpt
             </p>
-            <div className="wire-summary text-slate-800">
+            <div className="wire-summary mt-1 text-slate-800">
               {paragraphs.length ? (
                 paragraphs.map((part, index) => (
                   <p key={index} dangerouslySetInnerHTML={{ __html: escapeHtml(part) }} />
@@ -206,7 +282,16 @@ export default async function WirePage({ params }) {
               )}
             </div>
 
-            <div className="border-t border-gray-200 pt-6 mt-6 text-center">
+            {railItems[0] ? (
+              <div className="read-also">
+                <span className="read-also-label">Read also</span>{" "}
+                <a href={wirePath(railItems[0].id, railItems[0].title)}>
+                  {stripTags(railItems[0].title)}
+                </a>
+              </div>
+            ) : null}
+
+            <div className="mt-6 border-t border-gray-200 pt-4">
               <p className="wire-attribution">
                 Read more at{" "}
                 <a href={sourceLink || "#"} target="_blank" rel="noopener noreferrer">
@@ -214,7 +299,7 @@ export default async function WirePage({ params }) {
                 </a>
                 .
               </p>
-              <p className="text-[11px] text-gray-400 mt-2 leading-relaxed">
+              <p className="mt-2 text-[11px] leading-relaxed text-gray-400">
                 Headline and excerpt supplied by {publisher} via its RSS feed. {SITE_NAME} links to
                 the publisher for the full story.
               </p>
@@ -223,7 +308,7 @@ export default async function WirePage({ params }) {
                   href={sourceLink}
                   target="_blank"
                   rel="noopener noreferrer nofollow"
-                  className="inline-block mt-4 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2.5 rounded-lg transition"
+                  className="mt-4 inline-block bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
                 >
                   Continue at {publisher}{" "}
                   <i className="fas fa-arrow-up-right-from-square ml-1"></i>
@@ -231,13 +316,24 @@ export default async function WirePage({ params }) {
               ) : null}
             </div>
 
-            <div className="mt-8 pt-6 border-t border-gray-100">
-              <a href="/" className="text-xs font-bold text-slate-700 hover:text-red-600 transition">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-gray-200 pt-3">
+              <a
+                href="/"
+                className="text-[11px] font-bold uppercase tracking-[0.08em] text-slate-700 transition hover:text-red-600"
+              >
                 <i className="fas fa-arrow-left mr-1"></i> Back to headlines
               </a>
+              <a
+                href={categoryPath(item.category || "News")}
+                className="text-[11px] font-bold uppercase tracking-[0.08em] text-red-600 transition hover:text-red-800"
+              >
+                More in {item.category || "News"} <i className="fas fa-arrow-right ml-1"></i>
+              </a>
             </div>
-          </div>
-        </article>
+          </article>
+
+          <WireRail items={railItems} />
+        </div>
       </main>
 
       <ReaderFooter />

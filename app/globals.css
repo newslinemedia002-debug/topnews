@@ -136,6 +136,66 @@
   margin: 1.2em 0;
 }
 
+/* Inline "Read also" pointer: a ruled line of serif copy that breaks a long
+   story column, used inside the story body and above the wire attribution. */
+.read-also {
+  border-top: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: #475569;
+  margin: 1.3em 0;
+  padding: 0.6em 0;
+}
+.read-also-label {
+  font-family: Inter, sans-serif;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #dc2626;
+  margin-right: 0.35em;
+}
+.read-also a {
+  color: #0f172a;
+  font-weight: 600;
+  text-decoration: none;
+}
+.read-also a:hover {
+  color: #c0272d;
+  text-decoration: underline;
+}
+
+/* Wide reading layout: a serif column that fills the desktop grid instead of a
+   narrow card, matching the paper-like story pages the newsroom asked for. */
+@media (min-width: 1024px) {
+  .article-body {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.1875rem;
+    line-height: 1.7;
+    color: #1f2937;
+  }
+  .article-body p {
+    margin: 0 0 0.9em;
+  }
+  .article-body h2 {
+    font-size: 1.55rem;
+    margin: 1.35em 0 0.5em;
+  }
+  .article-body h3 {
+    font-size: 1.25rem;
+    margin: 1.2em 0 0.4em;
+  }
+  .article-body blockquote {
+    margin: 1.1em 0;
+  }
+  .wire-summary {
+    font-size: 1.1875rem;
+    line-height: 1.7;
+  }
+}
+
 /* Wire reader: partner excerpts keep a newsprint voice */
 .wire-summary {
   font-family: Georgia, "Times New Roman", serif;

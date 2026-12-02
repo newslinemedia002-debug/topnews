@@ -153,3 +153,16 @@ insert into top_nk_rss_sources (name, feed_url, site_url, category) values
   ('BBC News',                  'https://feeds.bbci.co.uk/news/rss.xml',                  'https://www.bbc.co.uk/news',         'world'),
   ('Al Jazeera',                'https://www.aljazeera.com/xml/rss/all.xml',               'https://www.aljazeera.com',         'world')
 on conflict (feed_url) do nothing;
+
+-- Kenyan outlets added on top of the examples above.
+-- The Star's own feed (the-star.co.ke/rss.xml) was retired with its new site, so
+-- its headlines come from the site-scoped news-search feed; the poller unwraps
+-- that feed's redirect and stores the the-star.co.ke article URL.
+insert into top_nk_rss_sources (name, feed_url, site_url, category) values
+  ('Tukio',                     'https://tukio.co.ke/news/feed/',                         'https://tukio.co.ke',               'news'),
+  ('Tuko',                      'https://www.tuko.co.ke/rss/all.rss',                      'https://www.tuko.co.ke',            'news'),
+  ('Citizen Digital',           'https://www.citizen.digital/feed.xml',                   'https://www.citizen.digital',       'news'),
+  ('Capital FM',                'https://www.capitalfm.co.ke/news/feed/',                 'https://www.capitalfm.co.ke/news',  'news'),
+  ('The Star',                  'https://www.bing.com/news/search?q=site%3Athe-star.co.ke&format=rss', 'https://www.the-star.co.ke', 'news'),
+  ('People Daily',              'https://www.peopledaily.digital/feed/',                  'https://www.peopledaily.digital',   'news')
+on conflict (feed_url) do nothing;

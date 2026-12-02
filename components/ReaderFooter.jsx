@@ -4,7 +4,7 @@ import { SITE_URL, absoluteUrl } from "@/lib/site";
 export default function ReaderFooter() {
   return (
     <footer className="bg-brand-navy text-slate-400 text-xs mt-12 border-t border-slate-800">
-      <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between items-center gap-3">
+      <div className="max-w-7xl mx-auto px-4 py-8 flex flex-col sm:flex-row justify-between items-center gap-3">
         <p>
           &copy; {new Date().getFullYear()} {SITE_NAME} ({SITE_URL.replace(/^https?:\/\//, "")}). All
           rights reserved.

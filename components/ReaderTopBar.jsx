@@ -3,7 +3,7 @@ import { SITE_CATEGORIES, SITE_NAME, SITE_TAGLINE, categoryPath } from "@/lib/sh
 export default function ReaderTopBar() {
   return (
     <div className="bg-brand-navy text-slate-300 text-xs py-2 px-4 border-b border-slate-800">
-      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <a href="/" className="flex items-center space-x-2 shrink-0">
           <img
             src="/brand/logo-mark-light.png"
