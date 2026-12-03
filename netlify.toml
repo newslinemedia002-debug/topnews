@@ -1,0 +1,6 @@
+# Secrets scanning fails a build when any environment variable's value shows up
+# in the repo or the build output. The three values below are public by design
+# (the canonical host, the Supabase project URL and the RSS cron expression), so
+# exclude just those keys instead of disabling the scan.
+[build.environment]
+  SECRETS_SCAN_OMIT_KEYS = "RSS_FETCH_CRON,SITE_URL,SUPABASE_URL"
